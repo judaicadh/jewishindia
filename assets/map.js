@@ -6,15 +6,16 @@ const COMMUNITY_COLORS = {
   cochini:     "#6a994e",
   kerala:      "#386641",
   diaspora:    "#9c4f3f",
-  emerging:    "#6f4e7c"
+  emerging:    "#6f4e7c",
+  civic:       "#696357"
 };
 
-let MAP, ALL = [], LAYER, MARKERS = {};
+let MAP, ALL = [], LAYER;
 
 const state = {
   communities: new Set(Object.keys(COMMUNITY_COLORS)),
-  categories: new Set(),  // empty = all
-  regions: new Set(),     // empty = all
+  categories: null,  // null = all, empty set = none
+  regions: null,
   yearMin: -500,
   yearMax: 2026,
   showUndated: true
@@ -22,12 +23,27 @@ const state = {
 
 function urlState() {
   const u = new URLSearchParams(location.search);
-  if (u.has("community")) {
+  if (Object.hasOwn(COMMUNITY_COLORS, u.get("community"))) {
     state.communities = new Set([u.get("community")]);
   }
-  if (u.has("category")) {
+  if (ALL.some(f => siteCategories(f).includes(u.get("category")))) {
     state.categories = new Set([u.get("category")]);
   }
+}
+
+function siteCategories(feature) {
+  const category = feature.category;
+  return Array.isArray(category) ? category : category ? [category] : [];
+}
+
+function siteRegion(feature) {
+  return feature.city || feature.region || feature.state || 'Unknown';
+}
+
+function hasMapCoords(feature) {
+  return Array.isArray(feature.coords) && feature.coords.length === 2 &&
+    feature.coords.every(Number.isFinite) &&
+    Math.abs(feature.coords[0]) <= 90 && Math.abs(feature.coords[1]) <= 180;
 }
 
 function communityIcon(community) {
@@ -52,37 +68,63 @@ function buildFilters() {
     </label>
   `).join("");
 
-  // Categories — derive from data
-  const allCats = ALL.flatMap(f => f.category || []);
-  const cats = [...new Set(allCats)].sort();
-  
-  const catEl = document.getElementById("category-filters");
-  catEl.innerHTML = `<label><input type="checkbox" id="all-categories" ${state.categories.size === 0 ? 'checked' : ''}> All</label>` +
-    cats.map(c => `
-      <label>
-        <input type="checkbox" data-category="${c}" ${state.categories.size === 0 || state.categories.has(c) ? 'checked' : ''}>
-        ${(typeof CATEGORY_LABELS !== 'undefined' && CATEGORY_LABELS[c]) || c}
-      </label>
-    `).join("");
-    
-  // Regions — top cities
-  const regions = {};
+  const categories = [...new Set(ALL.flatMap(siteCategories))].sort();
+  buildGroupFilter('categories', 'category-filters', 'All', categories.map(category =>
+    [category, CATEGORY_LABELS[category] || category]
+  ));
+
+  const regions = new Map();
   ALL.forEach(f => {
-    const r = f.city || f.region || 'Unknown';
-    regions[r] = (regions[r] || 0) + 1;
+    const r = siteRegion(f);
+    regions.set(r, (regions.get(r) || 0) + 1);
   });
-  const sortedRegions = Object.entries(regions).sort((a, b) => b[1] - a[1]);
-  const regEl = document.getElementById("region-filters");
-  regEl.innerHTML = `<label><input type="checkbox" id="all-regions" checked> All regions</label>` +
-    sortedRegions.map(([r, n]) => `
-      <label>
-        <input type="checkbox" data-region="${r}" ${state.regions.size === 0 || state.regions.has(r) ? 'checked' : ''}>
-        ${r} <span style="color:var(--muted);font-size:11px">(${n})</span>
-      </label>
-    `).join("");
+  const sortedRegions = [...regions].sort((a, b) => b[1] - a[1]);
+  buildGroupFilter('regions', 'region-filters', 'All regions', sortedRegions.map(([region, count]) =>
+    [region, region, count]
+  ));
 
   bindFilterEvents();
   updateTimelineLabels();
+}
+
+function buildGroupFilter(key, containerId, allLabel, choices) {
+  const container = document.getElementById(containerId);
+  function addOption(value, text, count) {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = value;
+    label.append(input, text);
+    if (count !== undefined) {
+      const total = document.createElement('span');
+      total.className = 'muted small';
+      total.textContent = `(${count})`;
+      label.append(total);
+    }
+    container.append(label);
+    return input;
+  }
+
+  const all = addOption('', allLabel);
+  all.id = `all-${key}`;
+  const options = choices.map(([value, label, count]) => {
+    const option = addOption(value, label, count);
+    option.checked = state[key] === null || state[key].has(value);
+    return option;
+  });
+  all.checked = options.every(option => option.checked);
+  all.indeterminate = !all.checked && options.some(option => option.checked);
+
+  container.addEventListener('change', event => {
+    if (event.target === all) {
+      options.forEach(option => { option.checked = all.checked; });
+    }
+    const selected = options.filter(option => option.checked);
+    all.checked = selected.length === options.length;
+    all.indeterminate = !all.checked && selected.length > 0;
+    state[key] = all.checked ? null : new Set(selected.map(option => option.value));
+    render();
+  });
 }
 
 function bindFilterEvents() {
@@ -90,44 +132,6 @@ function bindFilterEvents() {
     el.addEventListener('change', () => {
       if (el.checked) state.communities.add(el.dataset.community);
       else state.communities.delete(el.dataset.community);
-      render();
-    });
-  });
-  document.getElementById('all-categories').addEventListener('change', e => {
-    document.querySelectorAll('input[data-category]').forEach(c => c.checked = e.target.checked);
-    state.categories.clear();
-    render();
-  });
-  document.querySelectorAll('input[data-category]').forEach(el => {
-    el.addEventListener('change', () => {
-      const checked = [...document.querySelectorAll('input[data-category]')].filter(c => c.checked).map(c => c.dataset.category);
-      const total = document.querySelectorAll('input[data-category]').length;
-      if (checked.length === total) {
-        state.categories.clear();
-        document.getElementById('all-categories').checked = true;
-      } else {
-        state.categories = new Set(checked);
-        document.getElementById('all-categories').checked = false;
-      }
-      render();
-    });
-  });
-  document.getElementById('all-regions').addEventListener('change', e => {
-    document.querySelectorAll('input[data-region]').forEach(c => c.checked = e.target.checked);
-    state.regions.clear();
-    render();
-  });
-  document.querySelectorAll('input[data-region]').forEach(el => {
-    el.addEventListener('change', () => {
-      const checked = [...document.querySelectorAll('input[data-region]')].filter(c => c.checked).map(c => c.dataset.region);
-      const total = document.querySelectorAll('input[data-region]').length;
-      if (checked.length === total) {
-        state.regions.clear();
-        document.getElementById('all-regions').checked = true;
-      } else {
-        state.regions = new Set(checked);
-        document.getElementById('all-regions').checked = false;
-      }
       render();
     });
   });
@@ -170,89 +174,50 @@ function updateTimelineLabels() {
 }
 
 function passesFilters(f) {
-  // Community: must intersect
-  if (state.communities.size > 0) {
-    const cs = (f.community || []).filter(c => COMMUNITY_COLORS[c]);
-    if (cs.length > 0 && !cs.some(c => state.communities.has(c))) {
-      return false;
-    }
+  if (state.communities.size < Object.keys(COMMUNITY_COLORS).length &&
+      !(f.community || []).some(c => state.communities.has(c))) {
+    return false;
   }
+  if (state.categories && !siteCategories(f).some(cat => state.categories.has(cat))) return false;
+  if (state.regions && !state.regions.has(siteRegion(f))) return false;
 
-  // Category: at least one of the site's categories must be selected
-  if (state.categories.size > 0) {
-    const siteCategories = Array.isArray(f.category)
-      ? f.category
-      : (f.category ? [f.category] : []);
-    if (!siteCategories.some(cat => state.categories.has(cat))) return false;
-  }
-
-  // Region
-  if (state.regions.size > 0) {
-    const r = f.city || f.region || 'Unknown';
-    if (!state.regions.has(r)) return false;
-  }
-
-  // Timeline
-  if (f.date_start == null) {
-    if (!state.showUndated) return false;
-  } else {
-    if (f.date_start < state.yearMin || f.date_start > state.yearMax) return false;
-  }
-
-  return true;
+  const year = f.date_start ?? f.era_start;
+  return year == null ? state.showUndated : year >= state.yearMin && year <= state.yearMax;
 }
 
 function render() {
-  if (LAYER) { MAP.removeLayer(LAYER); }
-  LAYER = L.markerClusterGroup({ maxClusterRadius: 40, disableClusteringAtZoom: 14 });
-  MARKERS = {};
+  LAYER.clearLayers();
   let shown = 0;
   ALL.forEach(f => {
-    if (!f.coords) return;
-    if (!passesFilters(f)) return;
-    const m = L.marker(f.coords, { icon: communityIcon(f.community) });
-    
-    // THIS IS CORRECT: Click only shows detail, URL is not updated here.
+    if (!hasMapCoords(f) || !passesFilters(f)) return;
+    const m = L.marker(f.coords, { icon: communityIcon(f.community), title: f.name });
     m.on('click', () => {
       showDetail(f);
+      if (matchMedia('(max-width: 1024px)').matches) {
+        document.getElementById('detail').scrollIntoView({ block: 'nearest' });
+      }
     });
-    
     LAYER.addLayer(m);
-    MARKERS[f.id] = m;
     shown++;
   });
-  MAP.addLayer(LAYER);
   document.getElementById('counts').innerHTML = `<strong>${shown}</strong> of ${ALL.length} sites shown`;
 }
 
 async function showDetail(f) {
   const panel = document.getElementById('detail');
 
-  // Unified media — URL images and IIIF canvases share one thumbnail strip,
-  // clicking opens the standard lightbox. No embedded viewer, no external "fullscreen" link.
-  const gallery = await collectImages(f);
-  const previewCount = 6;
-  const preview = gallery.slice(0, previewCount);
-  const mediaHtml = preview.length > 0
-    ? `<div class="gallery">` +
-        preview.map(entry =>
-          `<img src="${entry.thumb}" data-full="${entry.full}" alt="${f.name}" loading="lazy" onclick="openLightbox(this.dataset.full || this.src)">`
-        ).join("") +
-        (gallery.length > previewCount ? `<div class="more">+${gallery.length - previewCount} more</div>` : '') +
-      `</div>`
-    : `<div class="no-images">No images yet</div>`;
-
   const desc = f.description
     ? `<div class="description">${f.description}</div>`
     : `<div class="description placeholder">Description not yet written.</div>`;
 
-  const permalinkUrl = `${window.location.origin}${window.location.pathname}?id=${encodeURIComponent(f.id)}`;
+  const permalinkUrl = new URL(location.pathname, location.href);
+  permalinkUrl.searchParams.set('id', f.id);
 
   panel.innerHTML = `
     <div class="panel-content">
       <h2>${f.name}</h2>
       <div class="chips chips-row">${communityChips(f)}</div>
-      ${mediaHtml}
+      <div class="panel-media" aria-live="polite">Loading images…</div>
       ${desc}
       ${f.address ? `<div class="panel-address"><strong>Address:</strong> ${f.address}</div>` : ''}
       ${featureLinks(f)}
@@ -272,6 +237,35 @@ async function showDetail(f) {
       <a class="full-link" href="feature.html?id=${encodeURIComponent(f.id)}">View full page →</a>
     </div>
   `;
+  panel.scrollTop = 0;
+
+  const media = panel.querySelector('.panel-media');
+  const gallery = await collectImages(f);
+  if (!media.isConnected) return;
+
+  if (!gallery.length) {
+    media.innerHTML = '<div class="no-images">No images yet</div>';
+    return;
+  }
+
+  const preview = document.createElement('div');
+  preview.className = 'gallery';
+  for (const entry of gallery.slice(0, 6)) {
+    const img = document.createElement('img');
+    img.src = entry.thumb;
+    img.alt = f.name;
+    img.loading = 'lazy';
+    img.addEventListener('click', () => openLightbox(entry.full || img.src));
+    preview.append(img);
+  }
+  if (gallery.length > 6) {
+    const more = document.createElement('div');
+    more.className = 'more';
+    more.textContent = `+${gallery.length - 6} more`;
+    preview.append(more);
+  }
+  media.textContent = '';
+  media.append(preview);
 }
 
 function setupSidebarToggle() {
@@ -279,48 +273,58 @@ function setupSidebarToggle() {
   const toggle  = document.getElementById('sidebar-toggle');
   if (!layout || !toggle) return;
 
-  // Persist collapsed state across reloads
-  const stored = localStorage.getItem('jih-sidebar-collapsed');
-  if (stored === '1') layout.classList.add('sidebar-collapsed');
+  try {
+    if (localStorage.getItem('jih-sidebar-collapsed') === '1') {
+      layout.classList.add('sidebar-collapsed');
+    }
+  } catch {
+    // The filters still work when browser storage is unavailable.
+  }
 
   function syncLabel() {
     const collapsed = layout.classList.contains('sidebar-collapsed');
+    document.getElementById('controls').inert = collapsed;
     toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     toggle.title = collapsed ? 'Show filters' : 'Hide filters';
   }
   syncLabel();
 
   toggle.addEventListener('click', () => {
-    layout.classList.toggle('sidebar-collapsed');
-    localStorage.setItem(
-      'jih-sidebar-collapsed',
-      layout.classList.contains('sidebar-collapsed') ? '1' : '0'
-    );
+    const collapsed = layout.classList.toggle('sidebar-collapsed');
     syncLabel();
-    // Leaflet needs to recalc tile size after layout change
-    setTimeout(() => MAP && MAP.invalidateSize(), 220);
+    try {
+      localStorage.setItem('jih-sidebar-collapsed', collapsed ? '1' : '0');
+    } catch {
+      // Keep the current layout for this visit.
+    }
   });
 }
 
 (async function() {
-  ALL = await loadFeatures();
-  urlState();
+  const container = document.getElementById('map');
+  if (!window.L) {
+    container.innerHTML = '<p class="map-status" role="status">The map could not load. Browse <a href="synagogues.html">synagogues</a> or <a href="cemeteries.html">cemeteries</a>.</p>';
+    return;
+  }
+
+  setupSidebarToggle();
   // Initial map view: India
-  MAP = L.map('map', {
+  MAP = L.map(container, {
     center: [21, 78], zoom: 5, scrollWheelZoom: true,
     zoomControl: false   // we add it on the right so it doesn't collide with the sidebar toggle
   });
   L.control.zoom({ position: 'topright' }).addTo(MAP);
 
-  // Soft, archive-friendly base map (CARTO Positron — clean, light, free, no key)
-  L.tileLayer(CARTO_BASEMAP_URL, {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-    subdomains: 'abcd',
-    maxZoom: 19
-  }).addTo(MAP);
+  addBasemap(MAP);
+  new ResizeObserver(() => MAP.invalidateSize({ debounceMoveend: true })).observe(container);
+  LAYER = typeof L.markerClusterGroup === 'function'
+    ? L.markerClusterGroup({ maxClusterRadius: 40, disableClusteringAtZoom: 14 })
+    : L.layerGroup();
+  LAYER.addTo(MAP);
 
+  ALL = await loadFeatures();
+  urlState();
   buildFilters();
-  setupSidebarToggle();
   render();
 
   // --- DYNAMIC VIEWPORT SYNC ---
@@ -354,7 +358,7 @@ function setupSidebarToggle() {
     const targetId = u.get("id");
     const feature = ALL.find(f => f.id === targetId);
     
-    if (feature && feature.coords) {
+    if (feature && hasMapCoords(feature)) {
       // Zoom close up to the feature
       MAP.setView(feature.coords, 16); 
       // Open the sidebar detail panel automatically
@@ -365,17 +369,19 @@ function setupSidebarToggle() {
   else if (u.has("lat") && u.has("lng")) {
     const lat = parseFloat(u.get("lat"));
     const lng = parseFloat(u.get("lng"));
-    const z = parseInt(u.get("z")) || 12; // Default to zoom 12 if 'z' is missing
-    
-    if (!isNaN(lat) && !isNaN(lng)) {
-      MAP.setView([lat, lng], z);
+    const z = parseInt(u.get("z"), 10);
+
+    if (Number.isFinite(lat) && Math.abs(lat) <= 90 && Number.isFinite(lng)) {
+      MAP.setView([lat, lng], Number.isFinite(z) ? z : 12);
     }
   } 
   // 3. Your existing logic: zoom to fit filtered communities/categories
-  else if (u.has("community") || u.has("category")) {
-    const visibleCoords = ALL.filter(passesFilters).filter(f => f.coords).map(f => f.coords);
+  else if (state.communities.size < Object.keys(COMMUNITY_COLORS).length || state.categories) {
+    const visibleCoords = ALL.filter(f => hasMapCoords(f) && passesFilters(f)).map(f => f.coords);
     if (visibleCoords.length > 1) {
-      MAP.fitBounds(L.latLngBounds(visibleCoords).pad(0.1));
+      MAP.fitBounds(L.latLngBounds(visibleCoords).pad(0.1), { maxZoom: 16 });
+    } else if (visibleCoords.length === 1) {
+      MAP.setView(visibleCoords[0], 14);
     }
   }
 })();

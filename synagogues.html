@@ -157,10 +157,7 @@ window.silktideConsentManager.init({
     Array.isArray(f.category) ? f.category.includes("synagogue") : f.category === "synagogue"
   );
   const map = L.map('syn-map', { center: [21, 78], zoom: 5 });
-  L.tileLayer(CARTO_BASEMAP_URL, {
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-    subdomains: 'abcd', maxZoom: 19
-  }).addTo(map);
+  addBasemap(map);
   const COMM_COLORS = { bene_israel:"#2a6f97", baghdadi:"#b8862f", cochini:"#6a994e", kerala:"#386641", diaspora:"#9c4f3f", emerging:"#6f4e7c" };
   syn.filter(f=>f.coords).forEach(f => {
     const c = ((f.community||[]).find(x => COMM_COLORS[x])) || 'baghdadi';
