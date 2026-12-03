@@ -40,12 +40,6 @@ function siteRegion(feature) {
   return feature.city || feature.region || feature.state || 'Unknown';
 }
 
-function hasMapCoords(feature) {
-  return Array.isArray(feature.coords) && feature.coords.length === 2 &&
-    feature.coords.every(Number.isFinite) &&
-    Math.abs(feature.coords[0]) <= 90 && Math.abs(feature.coords[1]) <= 180;
-}
-
 function communityIcon(community) {
   const c = (community && community.find(x => COMMUNITY_COLORS[x])) || "bene_israel";
   const color = COMMUNITY_COLORS[c] || "#888";

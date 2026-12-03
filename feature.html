@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Feature · Jewish India Digital Heritage Trail</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="assets/site.css">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" id="silktide-consent-manager-css" href="https://cdn.jsdelivr.net/gh/silktide/consent-manager@v2.0.1/silktide-consent-manager.css" integrity="sha384-EdMq+R+YOnsbelo08wPenoTlnxbAyxI11NMIxzugx/qAsbh64KcOkqxYqq6pfvO/" crossorigin="anonymous">
@@ -129,6 +130,8 @@ window.silktideConsentManager.init({
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
 <script src="data/features.js"></script>
 <script src="assets/site.js"></script>
 <script>
@@ -211,12 +214,12 @@ window.silktideConsentManager.init({
     ${f.address ? `<p class="feature-address"><strong>Address:</strong> ${f.address}${f.state?', '+f.state:''}</p>` : ''}
     ${galleryHtml}
     ${featureLinks(f)}
-    ${f.coords ? `<div id="mini-map" class="mini-map"></div>` : ''}
+    ${hasMapCoords(f) ? `<div id="mini-map" class="mini-map"></div>` : ''}
     ${sources}
   `;
   
   // 5. Initialize the mini-map (ALSO MISSING)
-  if (f.coords) {
+  if (hasMapCoords(f)) {
     const m = L.map('mini-map', { center: f.coords, zoom: 14, scrollWheelZoom: false });
     addBasemap(m);
     L.marker(f.coords).addTo(m);

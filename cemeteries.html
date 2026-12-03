@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cemeteries · Jewish India Digital Heritage Trail</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="assets/site.css">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" id="silktide-consent-manager-css" href="https://cdn.jsdelivr.net/gh/silktide/consent-manager@v2.0.1/silktide-consent-manager.css" integrity="sha384-EdMq+R+YOnsbelo08wPenoTlnxbAyxI11NMIxzugx/qAsbh64KcOkqxYqq6pfvO/" crossorigin="anonymous">
@@ -147,6 +148,8 @@ window.silktideConsentManager.init({
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
 <script src="data/features.js"></script>
 <script src="assets/site.js"></script>
 <script>
@@ -156,10 +159,12 @@ window.silktideConsentManager.init({
   const cem = all.filter(f => 
     Array.isArray(f.category) ? f.category.includes("cemetery") : f.category === "cemetery"
   );
-  const map = L.map('cem-map', { center: [21, 78], zoom: 5 });
-  addBasemap(map);
+  const map = L.map('cem-map', { center: [21, 78], zoom: 5, scrollWheelZoom: false, zoomSnap: 0.25 });
   const COMM_COLORS = { bene_israel:"#2a6f97", baghdadi:"#b8862f", cochini:"#6a994e", kerala:"#386641", diaspora:"#9c4f3f", emerging:"#6f4e7c" };
-  cem.filter(f=>f.coords).forEach(f => {
+  const mapped = cem.filter(hasMapCoords);
+  fitSiteMap(map, mapped);
+  addBasemap(map);
+  mapped.forEach(f => {
     const c = ((f.community||[]).find(x => COMM_COLORS[x])) || 'bene_israel';
     L.circleMarker(f.coords, { radius:6, color:'#fff', weight:1.5, fillColor: COMM_COLORS[c]||'#888', fillOpacity:0.92 })
       .bindPopup(`<strong><a href="feature.html?id=${encodeURIComponent(f.id)}">${f.name}</a></strong><br><span style="color:#666">${(f.description||'').slice(0,120)}${(f.description||'').length>120?'…':''}</span>`)

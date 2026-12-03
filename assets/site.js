@@ -1,10 +1,56 @@
 /* Shared utilities for Jewish India Digital Heritage Trail */
 
 function addBasemap(map) {
-  return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-  }).addTo(map);
+  const osmAttribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+  const maxZoom = 19;
+  map.setMaxZoom(maxZoom);
+
+  function addRasterFallback() {
+    return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom,
+      attribution: osmAttribution
+    }).addTo(map);
+  }
+
+  if (typeof L.maplibreGL !== 'function') return addRasterFallback();
+
+  const vector = L.maplibreGL({
+    style: 'https://tiles.openfreemap.org/styles/positron',
+    attributionControl: false
+  });
+  vector.getAttribution = () => '<a href="https://openfreemap.org/">OpenFreeMap</a> &middot; ' +
+    '&copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &middot; ' + osmAttribution;
+  try {
+    vector.addTo(map);
+  } catch {
+    // The adapter's removal handler assumes WebGL initialization succeeded.
+    vector.getContainer()?.remove();
+    vector.onRemove = () => {};
+    map.removeLayer(vector);
+    return addRasterFallback();
+  }
+
+  const gl = vector.getMaplibreMap();
+  const timeout = setTimeout(() => {
+    map.removeLayer(vector);
+    addRasterFallback();
+  }, 10000);
+  gl.once('load', () => clearTimeout(timeout));
+  vector.once('remove', () => clearTimeout(timeout));
+  return vector;
+}
+
+function hasMapCoords(feature) {
+  return Array.isArray(feature.coords) && feature.coords.length === 2 &&
+    feature.coords.every(Number.isFinite) &&
+    Math.abs(feature.coords[0]) <= 90 && Math.abs(feature.coords[1]) <= 180;
+}
+
+function fitSiteMap(map, sites) {
+  const bounds = L.latLngBounds(sites.map(site => site.coords));
+  if (bounds.isValid()) {
+    map.fitBounds(bounds, { padding: [32, 32], maxZoom: 12, animate: false });
+  }
 }
 
 const COMMUNITY_LABELS = {

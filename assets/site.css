@@ -71,7 +71,8 @@ html[data-theme="dark"] {
 }
 html[data-theme="dark"] body { background: var(--cream); color: var(--ink); }
 html[data-theme="dark"] .leaflet-container { background: #142730; }
-html[data-theme="dark"] .leaflet-tile { filter: invert(0.92) hue-rotate(180deg) brightness(0.95) contrast(0.95); }
+html[data-theme="dark"] .leaflet-tile,
+html[data-theme="dark"] .maplibregl-canvas { filter: invert(0.92) hue-rotate(180deg) brightness(0.95) contrast(0.95); }
 html[data-theme="dark"] .leaflet-popup-content-wrapper,
 html[data-theme="dark"] .leaflet-popup-tip { background: var(--paper); color: var(--ink); }
 html[data-theme="dark"] .leaflet-popup-content strong a { color: var(--gold); }
@@ -702,7 +703,7 @@ section.section .section-inner { max-width: var(--maxw); margin: 0 auto; }
   font-size: 0.95rem;
   font-family: var(--sans);
 }
-.feature-page .mini-map { height: 360px; border-radius: 8px; border: 1px solid var(--line); margin-top: 24px; }
+.feature-page .mini-map { height: 360px; border-radius: 8px; border: 1px solid var(--line); margin-top: 24px; isolation: isolate; }
 .feature-page .empty-gallery {
   padding: 40px 24px; background: var(--cream-warm); border-radius: 8px;
   text-align: center; color: var(--muted); font-style: italic; font-family: var(--serif);
@@ -850,6 +851,7 @@ section.section .section-inner { max-width: var(--maxw); margin: 0 auto; }
   margin-left: 6px;
 }
 .page-map {
+  isolation: isolate;
   height: 460px;
   border-radius: 8px;
   border: 1px solid var(--line);
