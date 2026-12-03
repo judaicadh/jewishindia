@@ -37,6 +37,19 @@
   --emerging:  #6E4F7A;
   --civic:     #768591;
 
+  /* Basemap colors */
+  --map-land:         #F5EDD9;
+  --map-water:        #B9D7D9;
+  --map-water-line:   #83ABB1;
+  --map-water-label:  #285565;
+  --map-ice:          #FFFAEE;
+  --map-green:        #DEE4CC;
+  --map-built:        #E9DFC8;
+  --map-boundary:     #A99B7B;
+  --map-road-edge:    #D0BFA0;
+  --map-road-surface: #FFFAE9;
+  --map-accent:       var(--peacock-deep);
+
   --maxw: 1200px;
   --radius: 8px;
   --serif: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
@@ -68,14 +81,20 @@ html[data-theme="dark"] {
   --header-search-text:      #F0E7CE;
   --header-search-border:    rgba(230,198,119,0.40);
   --header-search-placeholder: #8A9098;
+
+  --map-land:         #25373D;
+  --map-water:        #12303B;
+  --map-water-line:   #3C6571;
+  --map-water-label:  #A3C7CE;
+  --map-ice:          #769096;
+  --map-green:        #31483F;
+  --map-built:        #344346;
+  --map-boundary:     #7F7965;
+  --map-road-edge:    #5A5B52;
+  --map-road-surface: #46565A;
+  --map-accent:       var(--gold);
 }
 html[data-theme="dark"] body { background: var(--cream); color: var(--ink); }
-html[data-theme="dark"] .leaflet-container { background: #142730; }
-html[data-theme="dark"] .leaflet-tile,
-html[data-theme="dark"] .maplibregl-canvas { filter: invert(0.92) hue-rotate(180deg) brightness(0.95) contrast(0.95); }
-html[data-theme="dark"] .leaflet-popup-content-wrapper,
-html[data-theme="dark"] .leaflet-popup-tip { background: var(--paper); color: var(--ink); }
-html[data-theme="dark"] .leaflet-popup-content strong a { color: var(--gold); }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
@@ -506,7 +525,7 @@ section.section .section-inner { max-width: var(--maxw); margin: 0 auto; }
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 1.6px;
-  color: var(--peacock-deep);
+  color: var(--map-accent);
   margin: 22px 0 10px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--line-soft);
@@ -524,7 +543,7 @@ section.section .section-inner { max-width: var(--maxw); margin: 0 auto; }
   border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.1);
 }
 
-#map { width: 100%; height: 100%; background: var(--cream); }
+#map { width: 100%; height: 100%; background: var(--map-land); }
 .map-status { margin: 1rem; }
 
 .detail-panel {
@@ -549,6 +568,7 @@ section.section .section-inner { max-width: var(--maxw); margin: 0 auto; }
 }
 .detail-panel .panel-content { padding: 28px 26px; }
 .detail-panel h2 { font-size: 1.6rem; margin: 0 0 6px; }
+html[data-theme="dark"] .detail-panel h2 { color: var(--ink); }
 .detail-panel .meta-line {
   font-family: var(--sans); font-size: 0.78rem; color: var(--muted);
   margin-bottom: 14px; letter-spacing: 0.3px;
@@ -574,7 +594,7 @@ section.section .section-inner { max-width: var(--maxw); margin: 0 auto; }
 }
 .detail-panel .full-link {
   display: inline-block; margin-top: 14px; font-family: var(--sans);
-  font-size: 0.85rem; font-weight: 600; color: var(--peacock-deep);
+  font-size: 0.85rem; font-weight: 600; color: var(--map-accent);
   letter-spacing: 0.5px;
 }
 .detail-panel .full-link:hover { color: var(--terracotta); }
@@ -585,12 +605,10 @@ section.section .section-inner { max-width: var(--maxw); margin: 0 auto; }
   display: flex; justify-content: space-between;
   font-family: var(--sans);
   font-size: 0.82rem;
-  color: var(--peacock-deep);
+  color: var(--map-accent);
   font-weight: 600;
   margin-bottom: 12px;
 }
-.timeline-output span:first-child { color: var(--peacock-deep); }
-.timeline-output span:last-child  { color: var(--peacock-deep); }
 
 .dual-range {
   position: relative;
@@ -856,7 +874,7 @@ section.section .section-inner { max-width: var(--maxw); margin: 0 auto; }
   border-radius: 8px;
   border: 1px solid var(--line);
   margin-bottom: 28px;
-  background: var(--cream);
+  background: var(--map-land);
 }
 .page-map.tall { height: 520px; }
 
@@ -1184,9 +1202,36 @@ section.section .section-inner { max-width: var(--maxw); margin: 0 auto; }
 }
 .iiif-panel-link:hover { color: var(--terracotta); }
 
-/* ============ Leaflet popup styling ============ */
+/* ============ Map controls and markers ============ */
+.leaflet-container { background: var(--map-land); }
+html[data-theme="dark"] .leaflet-tile { filter: invert(0.92) hue-rotate(180deg) brightness(0.95) contrast(0.95); }
+.leaflet-container .leaflet-bar { border-color: var(--line); }
+.leaflet-bar a { background: var(--paper); color: var(--map-accent); border-bottom-color: var(--line); }
+.leaflet-bar a:hover,
+.leaflet-bar a:focus-visible { background: var(--cream-warm); color: var(--map-accent); }
+.leaflet-bar a.leaflet-disabled { background: var(--cream-warm); color: var(--muted); }
+.leaflet-container .leaflet-control-attribution { background: var(--paper); color: var(--ink-soft); }
+.leaflet-container .leaflet-control-attribution a { color: var(--map-accent); }
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip { background: var(--paper); color: var(--ink); }
 .leaflet-popup-content { font-family: var(--sans); font-size: 0.88rem; }
-.leaflet-popup-content strong a { color: var(--peacock-deep); font-family: var(--serif); font-size: 1.05rem; }
+.leaflet-popup-content strong a { color: var(--map-accent); font-family: var(--serif); font-size: 1.05rem; }
+.ji-marker > div {
+  width: 100%;
+  height: 100%;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(15, 76, 92, 0.4);
+}
+.marker-cluster {
+  background: color-mix(in srgb, var(--gold-soft) 60%, transparent);
+}
+.marker-cluster div {
+  background: var(--header-bg-2);
+  color: #fff;
+  font-family: var(--sans);
+  font-weight: 600;
+}
 
 /* ============ Cookie / storage consent banner ============ */
 .cookie-banner {

@@ -1,15 +1,5 @@
 /* Map page — Jewish India Digital Heritage Trail */
 
-const COMMUNITY_COLORS = {
-  bene_israel: "#2a6f97",
-  baghdadi:    "#b8862f",
-  cochini:     "#6a994e",
-  kerala:      "#386641",
-  diaspora:    "#9c4f3f",
-  emerging:    "#6f4e7c",
-  civic:       "#696357"
-};
-
 let MAP, ALL = [], LAYER;
 
 const state = {
@@ -38,17 +28,6 @@ function siteCategories(feature) {
 
 function siteRegion(feature) {
   return feature.city || feature.region || feature.state || 'Unknown';
-}
-
-function communityIcon(community) {
-  const c = (community && community.find(x => COMMUNITY_COLORS[x])) || "bene_israel";
-  const color = COMMUNITY_COLORS[c] || "#888";
-  return L.divIcon({
-    className: "ji-marker",
-    html: `<div style="width:18px;height:18px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.4)"></div>`,
-    iconSize: [18, 18],
-    iconAnchor: [9, 9]
-  });
 }
 
 function buildFilters() {

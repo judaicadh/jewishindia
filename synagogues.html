@@ -160,13 +160,11 @@ window.silktideConsentManager.init({
     Array.isArray(f.category) ? f.category.includes("synagogue") : f.category === "synagogue"
   );
   const map = L.map('syn-map', { center: [21, 78], zoom: 5, scrollWheelZoom: false, zoomSnap: 0.25 });
-  const COMM_COLORS = { bene_israel:"#2a6f97", baghdadi:"#b8862f", cochini:"#6a994e", kerala:"#386641", diaspora:"#9c4f3f", emerging:"#6f4e7c" };
   const mapped = syn.filter(hasMapCoords);
   fitSiteMap(map, mapped);
   addBasemap(map);
   mapped.forEach(f => {
-    const c = ((f.community||[]).find(x => COMM_COLORS[x])) || 'baghdadi';
-    L.circleMarker(f.coords, { radius:7, color:'#fff', weight:2, fillColor: COMM_COLORS[c]||'#888', fillOpacity:0.95 })
+    L.circleMarker(f.coords, { radius:7, color:'#fff', weight:2, fillColor: communityMapColor(f.community, 'baghdadi'), fillOpacity:0.95 })
       .bindPopup(`<strong><a href="feature.html?id=${encodeURIComponent(f.id)}">${f.name}</a></strong><br><span style="color:#666">${f.city || f.region || ''}${f.era_start?' · est. '+f.era_start:''}</span>`)
       .addTo(map);
   });

@@ -222,7 +222,7 @@ window.silktideConsentManager.init({
   if (hasMapCoords(f)) {
     const m = L.map('mini-map', { center: f.coords, zoom: 14, scrollWheelZoom: false });
     addBasemap(m);
-    L.marker(f.coords).addTo(m);
+    L.marker(f.coords, { icon: communityIcon(f.community), title: f.name }).addTo(m);
   }
 })();
 </script>

@@ -35,9 +35,58 @@ function addBasemap(map) {
     map.removeLayer(vector);
     addRasterFallback();
   }, 10000);
-  gl.once('load', () => clearTimeout(timeout));
-  vector.once('remove', () => clearTimeout(timeout));
+  const theme = new MutationObserver(() => applyMapPalette(gl));
+  gl.once('load', () => {
+    clearTimeout(timeout);
+    applyMapPalette(gl);
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  });
+  vector.once('remove', () => {
+    clearTimeout(timeout);
+    theme.disconnect();
+  });
   return vector;
+}
+
+function applyMapPalette(gl) {
+  const css = getComputedStyle(document.documentElement);
+  const color = name => css.getPropertyValue(name).trim();
+  const paint = [
+    [['background'], 'background-color', '--map-land'],
+    [['road_area_pier'], 'fill-color', '--map-land'],
+    [['road_pier'], 'line-color', '--map-land'],
+    [['water'], 'fill-color', '--map-water'],
+    [['waterway'], 'line-color', '--map-water-line'],
+    [['landcover_ice_shelf', 'landcover_glacier'], 'fill-color', '--map-ice'],
+    [['park', 'landcover_wood'], 'fill-color', '--map-green'],
+    [['landuse_residential', 'building'], 'fill-color', '--map-built'],
+    [['building'], 'fill-outline-color', '--map-road-edge'],
+    [['boundary_2', 'boundary_3', 'boundary_disputed'], 'line-color', '--map-boundary'],
+    [['highway_path', 'highway_minor', 'highway_major_casing', 'highway_major_subtle',
+      'highway_motorway_casing', 'highway_motorway_subtle', 'highway_motorway_bridge_casing',
+      'tunnel_motorway_casing', 'railway', 'railway_service', 'railway_transit'], 'line-color', '--map-road-edge'],
+    [['highway_major_inner', 'highway_motorway_inner', 'highway_motorway_bridge_inner', 'tunnel_motorway_inner',
+      'railway_dashline', 'railway_service_dashline', 'railway_transit_dashline'], 'line-color', '--map-road-surface'],
+    [['waterway_line_label', 'water_name_point_label', 'water_name_line_label'], 'text-color', '--map-water-label'],
+    [['waterway_line_label', 'water_name_point_label', 'water_name_line_label'], 'text-halo-color', '--map-water'],
+    [['highway-name-path', 'highway-name-minor', 'highway-name-major', 'airport'], 'text-color', '--ink-soft'],
+    [['highway-name-path', 'highway-name-minor', 'highway-name-major', 'airport'], 'text-halo-color', '--map-land']
+  ];
+  for (const [layers, property, variable] of paint) {
+    const value = color(variable);
+    for (const id of layers) {
+      if (gl.getLayer(id)) gl.setPaintProperty(id, property, value);
+    }
+  }
+
+  const placeText = color('--ink');
+  const countryText = color('--map-accent');
+  const halo = color('--map-land');
+  for (const layer of gl.getStyle().layers) {
+    if (layer.type !== 'symbol' || layer['source-layer'] !== 'place') continue;
+    gl.setPaintProperty(layer.id, 'text-color', layer.id.startsWith('label_country_') ? countryText : placeText);
+    gl.setPaintProperty(layer.id, 'text-halo-color', halo);
+  }
 }
 
 function hasMapCoords(feature) {
@@ -62,6 +111,31 @@ const COMMUNITY_LABELS = {
   emerging: "Emerging Communities",
   civic: "Civic / Shared Sites"
 };
+
+const COMMUNITY_COLORS = {
+  bene_israel: 'var(--bene)',
+  baghdadi: 'var(--baghdadi)',
+  cochini: 'var(--cochini)',
+  kerala: 'var(--kerala)',
+  diaspora: 'var(--diaspora)',
+  emerging: 'var(--emerging)',
+  civic: 'var(--civic)'
+};
+
+function communityMapColor(communities, fallback = 'bene_israel') {
+  const values = Array.isArray(communities) ? communities : [communities];
+  const community = values.find(value => Object.hasOwn(COMMUNITY_COLORS, value));
+  return COMMUNITY_COLORS[community || fallback];
+}
+
+function communityIcon(communities) {
+  return L.divIcon({
+    className: 'ji-marker',
+    html: `<div style="background:${communityMapColor(communities)}"></div>`,
+    iconSize: [18, 18],
+    iconAnchor: [9, 9]
+  });
+}
 
 const CATEGORY_LABELS = {
   "synagogue": "Synagogue",

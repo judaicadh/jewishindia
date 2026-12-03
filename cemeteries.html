@@ -160,13 +160,11 @@ window.silktideConsentManager.init({
     Array.isArray(f.category) ? f.category.includes("cemetery") : f.category === "cemetery"
   );
   const map = L.map('cem-map', { center: [21, 78], zoom: 5, scrollWheelZoom: false, zoomSnap: 0.25 });
-  const COMM_COLORS = { bene_israel:"#2a6f97", baghdadi:"#b8862f", cochini:"#6a994e", kerala:"#386641", diaspora:"#9c4f3f", emerging:"#6f4e7c" };
   const mapped = cem.filter(hasMapCoords);
   fitSiteMap(map, mapped);
   addBasemap(map);
   mapped.forEach(f => {
-    const c = ((f.community||[]).find(x => COMM_COLORS[x])) || 'bene_israel';
-    L.circleMarker(f.coords, { radius:6, color:'#fff', weight:1.5, fillColor: COMM_COLORS[c]||'#888', fillOpacity:0.92 })
+    L.circleMarker(f.coords, { radius:6, color:'#fff', weight:1.5, fillColor: communityMapColor(f.community, 'bene_israel'), fillOpacity:0.92 })
       .bindPopup(`<strong><a href="feature.html?id=${encodeURIComponent(f.id)}">${f.name}</a></strong><br><span style="color:#666">${(f.description||'').slice(0,120)}${(f.description||'').length>120?'…':''}</span>`)
       .addTo(map);
   });
